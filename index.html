@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>合同管理系统 - 专业销售/采购双轨管理 | 应收应付账期全管控</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', 'Roboto', 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+        body { background: linear-gradient(145deg, #eef2f7 0%, #dce5ef 100%); min-height: 100vh; padding: 30px 28px 50px; }
+        .system-container { max-width: 1400px; margin: 0 auto; }
+        .master-header { text-align: center; margin-bottom: 45px; }
+        .master-header h1 { font-size: 2.8rem; font-weight: 800; background: linear-gradient(135deg, #0b2b3b, #1e5a7a, #2c7da0); background-clip: text; -webkit-background-clip: text; color: transparent; }
+        .master-header p { color: #2c6079; font-weight: 500; margin-top: 8px; }
+        .modules-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin-bottom: 30px; }
+        .module-card { background: rgba(255,255,255,0.96); border-radius: 36px; box-shadow: 0 20px 32px -12px rgba(0,0,0,0.12); cursor: pointer; transition: all 0.25s ease; border: 1px solid rgba(255,255,255,0.6); overflow: hidden; }
+        .module-card:hover { transform: translateY(-8px); box-shadow: 0 30px 40px -16px rgba(0,0,0,0.25); background: white; }
+        .card-header { padding: 20px 22px 12px; display: flex; align-items: center; gap: 14px; border-bottom: 2px solid rgba(0,0,0,0.05); }
+        .card-icon { width: 54px; height: 54px; background: #eef3fc; border-radius: 30px; display: flex; align-items: center; justify-content: center; font-size: 2rem; }
+        .card-header h2 { font-size: 1.55rem; font-weight: 650; color: #1c4e6e; }
+        .card-preview { padding: 16px 22px 22px; font-size: 0.85rem; color: #4f6f8f; display: flex; justify-content: space-between; align-items: center; }
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.65); backdrop-filter: blur(5px); z-index: 1000; display: flex; align-items: center; justify-content: center; visibility: hidden; opacity: 0; transition: visibility 0.2s, opacity 0.2s; }
+        .modal-overlay.active { visibility: visible; opacity: 1; }
+        .modal-container { background: #ffffff; width: 90%; max-width: 1400px; max-height: 85vh; border-radius: 44px; display: flex; flex-direction: column; overflow: hidden; }
+        .modal-header { padding: 20px 28px; background: #f8fafd; border-bottom: 1px solid #e2edf7; display: flex; justify-content: space-between; align-items: center; }
+        .modal-header h3 { font-size: 1.7rem; font-weight: 700; color: #1f4e6e; }
+        .close-modal { background: none; border: none; font-size: 28px; cursor: pointer; color: #7f9cbb; width: 40px; height: 40px; border-radius: 40px; }
+        .modal-body { padding: 24px 28px; overflow-y: auto; flex: 1; }
+        .modal-footer { padding: 16px 28px; background: #f9fbfd; border-top: 1px solid #e9f0f5; display: flex; justify-content: flex-end; gap: 12px; }
+        button { border: none; background: #2c6e9e; color: white; padding: 8px 24px; border-radius: 40px; font-weight: 600; cursor: pointer; transition: 0.2s; }
+        button.secondary { background: #e2eaf1; color: #2c5c7c; }
+        button.danger { background: #dc3545; }
+        button.danger:hover { background: #c82333; }
+        .form-row { margin-bottom: 14px; }
+        .form-row label { display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 5px; color: #1f4662; }
+        .form-row input, .form-row select, .form-row textarea { width: 100%; padding: 10px 14px; border-radius: 24px; border: 1.5px solid #d4e0ea; font-size: 0.9rem; background: #fff; }
+        .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .form-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+        .compact-table { width: 100%; border-collapse: collapse; font-size: 0.75rem; }
+        .compact-table th, .compact-table td { padding: 5px 6px; border-bottom: 1px solid #e2edf4; text-align: left; vertical-align: middle; }
+        .compact-table th { background: #f0f6fc; position: sticky; top: 0; }
+        .compact-table input, .compact-table select { width: 110px; padding: 4px 8px; border-radius: 12px; border: 1px solid #cbd5e1; font-size: 0.7rem; }
+        .compact-table input[type="date"] { width: 120px; }
+        .compact-table textarea { width: 180px; padding: 4px 8px; border-radius: 12px; border: 1px solid #cbd5e1; font-size: 0.7rem; resize: vertical; }
+        .action-group { display: flex; gap: 6px; align-items: center; }
+        .action-icon { background: #f0f2f5; color: #2c6e9e; padding: 4px 10px; font-size: 0.7rem; width: auto; cursor: pointer; border-radius: 20px; border: none; font-weight: 500; transition: 0.1s; }
+        .action-icon:hover { background: #e2e8f0; }
+        .del-supplier-btn { color: #dc3545; }
+        .update-supplier-btn { color: #28a745; }
+        .scroll-area { max-height: 450px; overflow-y: auto; margin-top: 12px; border: 1px solid #e9edf2; border-radius: 20px; }
+        .stat-badge { background: #ecf5fb; border-radius: 28px; padding: 10px 12px; margin-top: 8px; font-weight: 500; text-align: center; }
+        .tab-buttons, .sub-tab { display: flex; gap: 12px; margin-bottom: 20px; border-bottom: 2px solid #e2edf4; padding-bottom: 8px; }
+        .tab-btn, .sub-tab-btn { background: transparent; color: #4f6f8f; padding: 8px 24px; border-radius: 40px; cursor: pointer; }
+        .tab-btn.active, .sub-tab-btn.active { background: #2c6e9e; color: white; }
+        .tab-pane, .ledger-pane, .payment-pane { display: none; }
+        .tab-pane.active-pane, .ledger-pane.active-pane, .payment-pane.active-pane { display: block; }
+        .overdue-badge { color: #d9534f; font-weight: bold; }
+        .search-box { background: white; padding: 16px; border-radius: 28px; margin-bottom: 20px; display: flex; gap: 12px; align-items: center; }
+        .search-box input { flex: 1; padding: 10px 16px; border: 1px solid #d0dde8; border-radius: 32px; font-size: 0.9rem; }
+        .search-box button { background: #2c6e9e; padding: 10px 28px; margin-left: 0; }
+        .result-header { font-size: 1rem; font-weight: 600; color: #1f4662; margin: 16px 0 8px 0; }
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+        .stat-card { background: white; border-radius: 24px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); text-align: center; }
+        .stat-card .label { font-size: 0.8rem; color: #6c8db0; margin-bottom: 8px; }
+        .stat-card .value { font-size: 1.6rem; font-weight: 700; color: #1f4e6e; }
+        .stat-card .sub { font-size: 0.7rem; color: #8aa9c4; margin-top: 4px; }
+        .section-title { font-size: 1.2rem; font-weight: 700; color: #1f4e6e; margin: 20px 0 12px 0; border-left: 4px solid #2c6e9e; padding-left: 12px; }
+        .btn-right { display: flex; justify-content: flex-end; margin-top: 20px; }
+        .supplier-search { margin-bottom: 20px; display: flex; gap: 12px; align-items: center; }
+        .supplier-search input { flex: 1; padding: 8px 12px; border-radius: 24px; border: 1.5px solid #d4e0ea; }
+        .import-section { margin-top: 20px; padding-top: 20px; border-top: 1px solid #e2edf4; }
+        .import-buttons { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+        .file-info { font-size: 0.75rem; color: #8aa9c4; margin-left: 12px; }
+        @media (max-width: 860px) {
+            .modules-grid { grid-template-columns: 1fr; }
+            .form-grid-2, .form-grid-3 { grid-template-columns: 1fr; }
+            .compact-table { font-size: 0.65rem; }
+            .compact-table input, .compact-table textarea { width: 85px; }
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+            .action-group { flex-direction: column; gap: 4px; }
+        }
+    </style>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+<div class="system-container">
+    <div class="master-header">
+        <h1>📄 合同管理系统</h1>
+        <p>销售/采购双轨 · 供应商双模块 · 账务合并管理 | 应收应付账期全管控</p>
+    </div>
+    <div class="modules-grid" id="modulesGrid"></div>
+</div>
+<div id="moduleModal" class="modal-overlay">
+    <div class="modal-container">
+        <div class="modal-header">
+            <h3 id="modalTitle">📌 模块名称</h3>
+            <button class="close-modal" id="closeModalBtn">&times;</button>
+        </div>
+        <div class="modal-body" id="modalBody"></div>
+        <div class="modal-footer">
+            <button class="secondary" id="modalCloseFooter">关闭</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ======================= 存储键名 ========================
+    const STORAGE_KEYS = {
+        SALE_CONTRACTS: 'saleContracts',
+        PURCHASE_CONTRACTS: 'purchaseContracts',
+        RECEIPT_RECORDS: 'receiptRecords',
+        PAYMENT_RECORDS: 'paymentRecords',
+        SUPPLIERS: 'suppliers',
+        ATTACHMENTS: 'attachments'
+    };
+
+    // ======================= 全局数据 ========================
+    let attachments = {};
+    let saleContracts = [];
+    let purchaseContracts = [];
+    let receiptRecords = [];
+    let paymentRecords = [];
+    let suppliers = [];
+
+    // ========== 辅助函数 ==========
+    function loadDataFromStorage() {
+        try {
+            saleContracts = JSON.parse(localStorage.getItem(STORAGE_KEYS.SALE_CONTRACTS) || '[]');
+            purchaseContracts = JSON.parse(localStorage.getItem(STORAGE_KEYS.PURCHASE_CONTRACTS) || '[]');
+            receiptRecords = JSON.parse(localStorage.getItem(STORAGE_KEYS.RECEIPT_RECORDS) || '[]');
+            paymentRecords = JSON.parse(localStorage.getItem(STORAGE_KEYS.PAYMENT_RECORDS) || '[]');
+            suppliers = JSON.parse(localStorage.getItem(STORAGE_KEYS.SUPPLIERS) || '[]');
+            attachments = JSON.parse(localStorage.getItem(STORAGE_KEYS.ATTACHMENTS) || '{}');
+            suppliers.forEach(s => {
+                if (!s.supplierCode) s.supplierCode = s.id || '';
+                if (!s.province) s.province = '';
+                if (!s.detailAddress) s.detailAddress = '';
+                if (!s.businessSpecialty) s.businessSpecialty = '';
+                if (!s.firstCooperateDate) s.firstCooperateDate = '';
+                if (!s.contactPerson) s.contactPerson = s.contact || '';
+                if (!s.contactPhone) s.contactPhone = s.phone || '';
+                if (!s.isTrader) s.isTrader = '否';
+                if (!s.qualificationDesc) s.qualificationDesc = '';
+                if (!s.frequentParts) s.frequentParts = '';
+                if (!s.invoiceInfo) s.invoiceInfo = '';
+                if (!s.name) s.name = s.name || '';
+            });
+        } catch(e) { console.error(e); }
+    }
+    function saveAllDataToStorage() {
+        localStorage.setItem(STORAGE_KEYS.SALE_CONTRACTS, JSON.stringify(saleContracts));
+        localStorage.setItem(STORAGE_KEYS.PURCHASE_CONTRACTS, JSON.stringify(purchaseContracts));
+        localStorage.setItem(STORAGE_KEYS.RECEIPT_RECORDS, JSON.stringify(receiptRecords));
+        localStorage.setItem(STORAGE_KEYS.PAYMENT_RECORDS, JSON.stringify(paymentRecords));
+        localStorage.setItem(STORAGE_KEYS.SUPPLIERS, JSON.stringify(suppliers));
+        localStorage.setItem(STORAGE_KEYS.ATTACHMENTS, JSON.stringify(attachments));
+    }
+    function persistData() { saveAllDataToStorage(); }
+
+    function updateSaleSeq() { saleContracts.forEach((item, idx) => { item.seq = idx + 1; }); }
+    function updatePurchaseSeq() { purchaseContracts.forEach((item, idx) => { item.seq = idx + 1; }); }
+    function calcOverdueDays(dueDate) { if(!dueDate) return 0; const today = new Date(), due = new Date(dueDate); if(due >= today) return 0; return Math.floor((today - due) / (1000*60*60*24)); }
+    function getReceivedAmount(contractId) { return receiptRecords.filter(r=>r.contractId===contractId).reduce((s,r)=>s+r.amount,0); }
+    function getPaidAmount(contractId) { return paymentRecords.filter(p=>p.contractId===contractId).reduce((s,p)=>s+p.amount,0); }
+    function escapeHtml(str) { if(!str) return ''; return str.replace(/[&<>]/g, m => m==='&'?'&amp;':m==='<'?'&lt;':m==='>'?'&gt;':m); }
+    function generateId(prefix) { return prefix + '_' + Date.now() + '_' + Math.random().toString(36).substr(2, 8); }
+    let currentActiveModule = null;
+
+    // ========== 主菜单渲染 (9个模块) ==========
+    function renderMainGrid() {
+        const grid = document.getElementById('modulesGrid');
+        const modules = [
+            { key: 'contractEntry', title: '📝 合同录入', desc: '销售/采购合同 + 自动保存', icon: '📄' },
+            { key: 'contractLedger', title: '📋 合同台账', desc: '销售合同台账 / 采购合同台账', icon: '📚' },
+            { key: 'supplierEntry', title: '🏢 供应商录入', desc: '完整供应商信息录入', icon: '➕' },
+            { key: 'supplierLedger', title: '📇 供应商台账', desc: '供应商列表/编辑/删除', icon: '📋' },
+            { key: 'paymentReceipt', title: '💸 收付款管理', desc: '收款记录 / 付款记录', icon: '💰' },
+            { key: 'financeMgmt', title: '📊 账务管理', desc: '应收账款 / 应付账款 (可编辑)', icon: '📊' },
+            { key: 'ledgerQuery', title: '🔍 台账查询', desc: '合同/供应商/流水搜索', icon: '🔎' },
+            { key: 'analysisData', title: '📈 分析数据', desc: '销售/采购总数据流', icon: '📈' },
+            { key: 'dataExport', title: '📎 导入导出', desc: '导入/导出Excel数据', icon: '💾' }
+        ];
+        grid.innerHTML = '';
+        modules.forEach(mod => {
+            const card = document.createElement('div');
+            card.className = 'module-card';
+            card.innerHTML = `<div class="card-header"><div class="card-icon">${mod.icon}</div><h2>${mod.title}</h2></div><div class="card-preview"><span>${mod.desc}</span></div>`;
+            card.addEventListener('click', () => openModuleModal(mod.key, mod.title));
+            grid.appendChild(card);
+        });
+    }
+
+    function openModuleModal(moduleKey, title) {
+        currentActiveModule = moduleKey;
+        const modal = document.getElementById('moduleModal');
+        document.getElementById('modalTitle').innerHTML = `📌 ${title}  ·  内部编辑`;
+        const modalBody = document.getElementById('modalBody');
+        let renderContent = '';
+        switch (moduleKey) {
+            case 'contractEntry': renderContent = renderContractEntryWithTabs(); break;
+            case 'contractLedger': renderContent = renderContractLedgerWithTabs(); break;
+            case 'supplierEntry': renderContent = renderSupplierEntryForm(); break;
+            case 'supplierLedger': renderContent = renderSupplierLedgerTable(); break;
+            case 'paymentReceipt': renderContent = renderPaymentReceiptWithTabs(); break;
+            case 'financeMgmt': renderContent = renderFinanceManagementWithTabs(); break;
+            case 'ledgerQuery': renderContent = renderLedgerQueryModule(); break;
+            case 'analysisData': renderContent = renderAnalysisModule(); break;
+            case 'dataExport': renderContent = renderDataExportImportModule(); break;
+        }
+        modalBody.innerHTML = renderContent;
+        modal.classList.add('active');
+        attachModuleEvents(moduleKey);
+    }
+
+    // ======================= 合同录入模块（完整保留） =======================
+    function renderContractEntryWithTabs() {
+        return `<div class="tab-buttons">
+            <button class="tab-btn active" data-tab="sale">📈 销售合同录入</button>
+            <button class="tab-btn" data-tab="purchase">📦 采购合同录入</button>
+        </div>
+        <div id="saleTab" class="tab-pane active-pane">${renderSaleContractForm()}</div>
+        <div id="purchaseTab" class="tab-pane">${renderPurchaseContractForm()}</div>
+        <div class="stat-badge">💡 表单内容自动保存，关闭页面后重新打开将恢复上次填写的内容</div>`;
+    }
+    function renderSaleContractForm() { return `<div class="form-grid-2"><div class="form-row"><label>类型</label><input id="sale_contractType" placeholder="如:软件销售"></div><div class="form-row"><label>项目名称 *</label><input id="sale_projectName" placeholder="项目名称"></div><div class="form-row"><label>订单编号</label><input id="sale_orderNo" placeholder="订单编号"></div><div class="form-row"><label>规格型号</label><input id="sale_specModel" placeholder="规格型号"></div><div class="form-row"><label>对应设计师</label><input id="sale_design" placeholder="对应设计师"></div><div class="form-row"><label>内部项目编号</label><input id="sale_internalCode" placeholder="内部项目编号"></div><div class="form-row"><label>客户名称 *</label><input id="sale_customerName" placeholder="客户名称"></div><div class="form-row"><label>项目开展日期</label><input id="sale_startDate" type="date"></div><div class="form-row"><label>订单节点</label><input id="sale_orderNode" type="date"></div><div class="form-row"><label>报价单金额(¥)</label><input id="sale_quoteAmount" type="number"></div><div class="form-row"><label>合同金额(¥) *</label><input id="sale_contractAmount" type="number"></div><div class="form-row"><label>合同编号</label><input id="sale_contractNo" placeholder="合同编号"></div><div class="form-row"><label>交付时间</label><input id="sale_deliveryTime" type="date"></div><div class="form-row"><label>开票情况</label><select id="sale_invoiceStatus"><option>未开票</option><option>部分开票</option><option>已开票</option></select></div><div class="form-row"><label>开票时间</label><input id="sale_invoiceTime" type="date"></div><div class="form-row"><label>开票金额(¥)</label><input id="sale_invoiceAmount" type="number"></div><div class="form-row"><label>应回款时间</label><input id="sale_dueReceiveTime" type="date"></div><div class="form-row"><label>实际回款时间</label><input id="sale_actualReceiveTime" type="date"></div><div class="form-row"><label>回款金额(¥)</label><input id="sale_receiveAmount" type="number"></div><div class="form-row"><label>备注</label><textarea id="sale_remark" rows="2"></textarea></div><div class="form-row"><label>📎 添加附件</label><input type="file" id="sale_attachment" multiple></div></div><div class="btn-right"><button id="saveSaleContractBtn">✅ 保存销售合同</button></div>`; }
+    function renderPurchaseContractForm() { return `<div class="form-grid-2"><div class="form-row"><label>厂家 *</label><input id="pur_manufacturer" placeholder="厂家名称"></div><div class="form-row"><label>联系人</label><input id="pur_contact" placeholder="联系人"></div><div class="form-row"><label>电话</label><input id="pur_phone" placeholder="电话"></div><div class="form-row"><label>采购产品 *</label><input id="pur_product" placeholder="采购产品"></div><div class="form-row"><label>型号</label><input id="pur_model" placeholder="型号"></div><div class="form-row"><label>数量</label><input id="pur_quantity" type="number"></div><div class="form-row"><label>单价(¥)</label><input id="pur_unitPrice" type="number"></div><div class="form-row"><label>总价(¥) *</label><input id="pur_totalAmount" type="number"></div><div class="form-row"><label>周期</label><input id="pur_cycle" placeholder="周期"></div><div class="form-row"><label>合同号</label><input id="pur_contractNo" placeholder="合同号"></div><div class="form-row"><label>合同签订日期</label><input id="pur_signDate" type="date"></div><div class="form-row"><label>是否到期</label><select id="pur_isExpired"><option>否</option><option>是</option><option>即将到期</option></select></div><div class="form-row"><label>对应内部项目编号</label><input id="pur_internalProjectCode" placeholder="对应内部项目编号"></div><div class="form-row"><label>项目名称</label><input id="pur_projectName" placeholder="项目名称"></div><div class="form-row"><label>产品是否合格</label><select id="pur_isQualified"><option>是</option><option>否</option><option>待检验</option></select></div><div class="form-row"><label>是否付款</label><select id="pur_isPaid"><option>未付款</option><option>部分付款</option><option>已付款</option></select></div><div class="form-row"><label>是否开票</label><select id="pur_isInvoiced"><option>未开票</option><option>部分开票</option><option>已开票</option></select></div><div class="form-row"><label>是否做入库</label><select id="pur_isInStock"><option>未入库</option><option>部分入库</option><option>已入库</option></select></div><div class="form-row"><label>备注</label><textarea id="pur_remark" rows="2"></textarea></div><div class="form-row"><label>📎 添加附件</label><input type="file" id="pur_attachment" multiple></div></div><div class="btn-right"><button id="savePurchaseContractBtn">✅ 保存采购合同</button></div>`; }
+    function saveAttachments(contractId, files, callback) { if(!files || files.length===0) { if(callback) callback(); return; } let promises = []; Array.from(files).forEach(file => { let reader = new FileReader(); let p = new Promise(resolve => { reader.onload = e => { if(!attachments[contractId]) attachments[contractId] = []; attachments[contractId].push({ id: Date.now()+"_"+file.name, name: file.name, size: file.size, type: file.type, dataURL: e.target.result }); resolve(); }; reader.readAsDataURL(file); }); promises.push(p); }); Promise.all(promises).then(() => { if(callback) callback(); persistData(); }); }
+
+    // ========== 合同台账模块（修复：销售/采购分开显示，表格完整，下方总额） ==========
+    function renderSaleLedger() { 
+        if(saleContracts.length===0) return '<div class="stat-badge">暂无销售合同数据</div>'; 
+        let totalAmount = saleContracts.reduce((sum,c)=>sum + (c.contractAmount || 0), 0);
+        let html = `<div class="scroll-area"><table class="compact-table"><thead><tr><th>序号</th><th>类型</th><th>项目名称</th><th>订单编号</th><th>规格型号</th><th>对应设计师</th><th>内部项目编号</th><th>客户名称</th><th>项目开展日期</th><th>订单节点</th><th>报价单金额</th><th>合同金额</th><th>合同编号</th><th>交付时间</th><th>开票情况</th><th>开票时间</th><th>开票金额</th><th>应回款时间</th><th>实际回款时间</th><th>回款金额</th><th>备注</th><th>附件</th><th>操作</th></tr></thead><tbody>`; 
+        saleContracts.forEach(c => { 
+            let attachCount = (attachments[c.id]||[]).length; 
+            html += `<tr><td style="text-align:center">${c.seq}</td>
+                <td>${c.contractType||''}</td>
+                <td>${c.projectName||''}</td>
+                <td>${c.orderNo||''}</td>
+                <td>${c.specModel||''}</td>
+                <td>${c.design||''}</td>
+                <td>${c.internalCode||''}</td>
+                <td>${c.customerName||''}</td>
+                <td>${c.startDate||''}</td>
+                <td>${c.orderNode||''}</td>
+                <td style="text-align:right">${c.quoteAmount? '¥'+c.quoteAmount.toLocaleString():''}</td>
+                <td style="text-align:right">${c.contractAmount? '¥'+c.contractAmount.toLocaleString():''}</td>
+                <td>${c.contractNo||''}</td>
+                <td>${c.deliveryTime||''}</td>
+                <td>${c.invoiceStatus||''}</td>
+                <td>${c.invoiceTime||''}</td>
+                <td style="text-align:right">${c.invoiceAmount? '¥'+c.invoiceAmount.toLocaleString():''}</td>
+                <td>${c.dueReceiveTime||''}</td>
+                <td>${c.actualReceiveTime||''}</td>
+                <td style="text-align:right">${c.receiveAmount? '¥'+c.receiveAmount.toLocaleString():''}</td>
+                <td>${(c.remark||'').substring(0,15)}</td>
+                <td>📎 ${attachCount}</td>
+                <td><button class="action-icon del-sale-btn" data-id="${c.id}">删除</button></td>
+            </tr>`; 
+        }); 
+        html += `</tbody></table></div><div class="stat-badge">📌 销售合同总金额: ¥${totalAmount.toLocaleString()}</div>`; 
+        return html; 
+    }
+    function renderPurchaseLedger() { 
+        if(purchaseContracts.length===0) return '<div class="stat-badge">暂无采购合同数据</div>'; 
+        let totalAmount = purchaseContracts.reduce((sum,c)=>sum + (c.totalAmount || 0), 0);
+        let html = `<div class="scroll-area"><table class="compact-table"><thead><tr><th>序号</th><th>厂家</th><th>联系人</th><th>电话</th><th>采购产品</th><th>型号</th><th>数量</th><th>单价</th><th>总价</th><th>周期</th><th>合同号</th><th>合同签订日期</th><th>是否到期</th><th>对应内部项目编号</th><th>项目名称</th><th>产品是否合格</th><th>是否付款</th><th>是否开票</th><th>是否入库</th><th>备注</th><th>附件</th><th>操作</th></tr></thead><tbody>`; 
+        purchaseContracts.forEach(c => { 
+            let attachCount = (attachments[c.id]||[]).length; 
+            html += `<tr><td style="text-align:center">${c.seq}</td>
+                <td>${c.manufacturer||''}</td>
+                <td>${c.contact||''}</td>
+                <td>${c.phone||''}</td>
+                <td>${c.product||''}</td>
+                <td>${c.model||''}</td>
+                <td>${c.quantity||''}</td>
+                <td style="text-align:right">${c.unitPrice? '¥'+c.unitPrice.toLocaleString():''}</td>
+                <td style="text-align:right">${c.totalAmount? '¥'+c.totalAmount.toLocaleString():''}</td>
+                <td>${c.cycle||''}</td>
+                <td>${c.contractNo||''}</td>
+                <td>${c.signDate||''}</td>
+                <td>${c.isExpired||''}</td>
+                <td>${c.internalProjectCode||''}</td>
+                <td>${c.projectName||''}</td>
+                <td>${c.isQualified||''}</td>
+                <td>${c.isPaid||''}</td>
+                <td>${c.isInvoiced||''}</td>
+                <td>${c.isInStock||''}</td>
+                <td>${(c.remark||'').substring(0,15)}</td>
+                <td>📎 ${attachCount}</td>
+                <td><button class="action-icon del-purchase-btn" data-id="${c.id}">删除</button></td>
+            </tr>`; 
+        }); 
+        html += `</tbody></table></div><div class="stat-badge">📌 采购合同总金额（应付总额）: ¥${totalAmount.toLocaleString()}</div>`; 
+        return html; 
+    }
+    function renderContractLedgerWithTabs() { 
+        return `<div class="sub-tab"><button class="sub-tab-btn active" data-ledger="sale">📈 销售合同台账</button><button class="sub-tab-btn" data-ledger="purchase">📦 采购合同台账</button></div><div id="saleLedgerPane" class="ledger-pane active-pane">${renderSaleLedger()}</div><div id="purchaseLedgerPane" class="ledger-pane">${renderPurchaseLedger()}</div>`; 
+    }
+    function attachLedgerDeleteEvents() { 
+        document.querySelectorAll('.del-sale-btn').forEach(btn => { btn.onclick = (e) => { e.stopPropagation(); const id = btn.getAttribute('data-id'); if(confirm(`确定删除销售合同 ${id} 吗？`)) { saleContracts = saleContracts.filter(c => c.id !== id); updateSaleSeq(); persistData(); if(document.querySelector('.sub-tab-btn.active')?.getAttribute('data-ledger') === 'sale') { document.getElementById('saleLedgerPane').innerHTML = renderSaleLedger(); attachLedgerDeleteEvents(); } alert('删除成功'); } }; }); 
+        document.querySelectorAll('.del-purchase-btn').forEach(btn => { btn.onclick = (e) => { e.stopPropagation(); const id = btn.getAttribute('data-id'); if(confirm(`确定删除采购合同 ${id} 吗？`)) { purchaseContracts = purchaseContracts.filter(c => c.id !== id); updatePurchaseSeq(); persistData(); if(document.querySelector('.sub-tab-btn.active')?.getAttribute('data-ledger') === 'purchase') { document.getElementById('purchaseLedgerPane').innerHTML = renderPurchaseLedger(); attachLedgerDeleteEvents(); } alert('删除成功'); } }; }); 
+    }
+
+    // ======================= 供应商录入模块（与合同录入样式一致） =======================
+    function renderSupplierEntryForm() {
+        return `<div class="form-grid-2">
+            <div class="form-row"><label>供应商代码（纳税人识别号）*</label><input id="entrySupCode" placeholder="请输入统一社会信用代码/税号"></div>
+            <div class="form-row"><label>供应商名称 *</label><input id="entrySupName" placeholder="请输入供应商全称"></div>
+            <div class="form-row"><label>所在省份</label><input id="entryProvince" placeholder="例如：广东省"></div>
+            <div class="form-row"><label>详细地址</label><input id="entryAddress" placeholder="详细街道地址"></div>
+            <div class="form-row"><label>业务特长</label><input id="entrySpecialty" placeholder="主营产品或服务领域"></div>
+            <div class="form-row"><label>首次合作时间</label><input type="date" id="entryFirstDate"></div>
+            <div class="form-row"><label>联系人</label><input id="entryContactPerson" placeholder="姓名"></div>
+            <div class="form-row"><label>联系电话</label><input id="entryContactPhone" placeholder="手机/固话"></div>
+            <div class="form-row"><label>是否贸易商</label><select id="entryIsTrader"><option value="否">否</option><option value="是">是</option></select></div>
+            <div class="form-row"><label>资质和有效期说明</label><input id="entryQualification" placeholder="资质证书及有效期"></div>
+            <div class="form-row"><label>常购件号与名称</label><input id="entryFrequentParts" placeholder="常用采购物料编码/名称"></div>
+            <div class="form-row"><label>发票开票信息</label><textarea id="entryInvoiceInfo" rows="2" placeholder="开户行、账号、地址电话等"></textarea></div>
+        </div>
+        <div class="btn-right"><button id="submitSupplierEntry">✅ 保存供应商</button></div>
+        <div class="stat-badge">💡 带*为必填项(代码和名称)</div>`;
+    }
+    function addSupplierFromEntry() {
+        const code = document.getElementById('entrySupCode').value.trim();
+        const name = document.getElementById('entrySupName').value.trim();
+        if(!code || !name){ alert("供应商代码和名称不能为空"); return; }
+        if(suppliers.some(s=>s.supplierCode === code)){ alert("供应商代码已存在"); return; }
+        suppliers.push({
+            id: `SUP_${Date.now()}_${Math.random().toString(36).substr(2,6)}`,
+            supplierCode: code,
+            name: name,
+            province: document.getElementById('entryProvince').value.trim(),
+            detailAddress: document.getElementById('entryAddress').value.trim(),
+            businessSpecialty: document.getElementById('entrySpecialty').value.trim(),
+            firstCooperateDate: document.getElementById('entryFirstDate').value,
+            contactPerson: document.getElementById('entryContactPerson').value.trim(),
+            contactPhone: document.getElementById('entryContactPhone').value.trim(),
+            isTrader: document.getElementById('entryIsTrader').value,
+            qualificationDesc: document.getElementById('entryQualification').value.trim(),
+            frequentParts: document.getElementById('entryFrequentParts').value.trim(),
+            invoiceInfo: document.getElementById('entryInvoiceInfo').value.trim()
+        });
+        persistData();
+        alert("供应商添加成功");
+        document.getElementById('entrySupCode').value = '';
+        document.getElementById('entrySupName').value = '';
+        document.getElementById('entryProvince').value = '';
+        document.getElementById('entryAddress').value = '';
+        document.getElementById('entrySpecialty').value = '';
+        document.getElementById('entryFirstDate').value = '';
+        document.getElementById('entryContactPerson').value = '';
+        document.getElementById('entryContactPhone').value = '';
+        document.getElementById('entryIsTrader').value = '否';
+        document.getElementById('entryQualification').value = '';
+        document.getElementById('entryFrequentParts').value = '';
+        document.getElementById('entryInvoiceInfo').value = '';
+    }
+
+    // ======================= 供应商台账模块（重建，确保数据正常显示） =======================
+    function renderSupplierLedgerTable() {
+        return `<div id="supplierLedgerContainer"></div>`;
+    }
+    function renderSupplierLedgerData() {
+        const container = document.getElementById('supplierLedgerContainer');
+        if(!container) return;
+        if(suppliers.length === 0) {
+            container.innerHTML = '<div class="stat-badge">暂无供应商数据</div>';
+            return;
+        }
+        let html = `<div class="scroll-area"><table class="compact-table"><thead><tr><th>序号</th><th>供应商代码(税号)</th><th>供应商名称</th><th>所在省份</th><th>详细地址</th><th>业务特长</th><th>首次合作时间</th><th>联系人</th><th>联系电话</th><th>是否贸易商</th><th>资质有效期说明</th><th>常购件号与名称</th><th>发票开票信息</th><th>操作</th></tr></thead><tbody>`;
+        suppliers.forEach((s,idx)=>{
+            html+=`<tr data-supplier-id="${s.id}">
+                <td style="text-align:center">${idx+1}</td>
+                <td><input type="text" class="sup-code" value="${escapeHtml(s.supplierCode||'')}" style="width:130px;"></td>
+                <td><input type="text" class="sup-name" value="${escapeHtml(s.name||'')}" style="width:120px;"></td>
+                <td><input type="text" class="sup-province" value="${escapeHtml(s.province||'')}" style="width:80px;"></td>
+                <td><input type="text" class="sup-address" value="${escapeHtml(s.detailAddress||'')}" style="width:130px;"></td>
+                <td><input type="text" class="sup-specialty" value="${escapeHtml(s.businessSpecialty||'')}" style="width:100px;"></td>
+                <td><input type="date" class="sup-firstdate" value="${s.firstCooperateDate||''}" style="width:110px;"></td>
+                <td><input type="text" class="sup-contact" value="${escapeHtml(s.contactPerson||'')}" style="width:90px;"></td>
+                <td><input type="text" class="sup-phone" value="${escapeHtml(s.contactPhone||'')}" style="width:100px;"></td>
+                <td><select class="sup-trader" style="width:100px;"><option value="否" ${s.isTrader==='否'?'selected':''}>否</option><option value="是" ${s.isTrader==='是'?'selected':''}>是</option></select></td>
+                <td><input type="text" class="sup-qualification" value="${escapeHtml(s.qualificationDesc||'')}" style="width:120px;"></td>
+                <td><input type="text" class="sup-parts" value="${escapeHtml(s.frequentParts||'')}" style="width:130px;"></td>
+                <td><textarea class="sup-invoiceinfo" style="width:200px; min-width:150px;" rows="2">${escapeHtml(s.invoiceInfo||'')}</textarea></td>
+                <td><div class="action-group"><button class="action-icon update-supplier-btn" data-id="${s.id}">更新</button><button class="action-icon del-supplier-btn" data-id="${s.id}">删除</button></div></td>
+            </tr>`;
+        });
+        html += `</tbody></table></div>`;
+        container.innerHTML = html;
+        document.querySelectorAll('.update-supplier-btn').forEach(btn=>btn.onclick=()=>updateSupplierInLedger(btn.dataset.id));
+        document.querySelectorAll('.del-supplier-btn').forEach(btn=>btn.onclick=()=>deleteSupplierInLedger(btn.dataset.id));
+    }
+    function updateSupplierInLedger(supplierId) {
+        const row = document.querySelector(`tr[data-supplier-id="${supplierId}"]`);
+        if(!row) return;
+        const supplier = suppliers.find(s=>s.id===supplierId);
+        if(!supplier) return;
+        const newCode = row.querySelector('.sup-code').value.trim();
+        const newName = row.querySelector('.sup-name').value.trim();
+        if(!newCode || !newName){ alert("代码和名称不能为空"); return; }
+        if(newCode !== supplier.supplierCode && suppliers.some(s=>s.supplierCode === newCode)){ alert("代码已存在"); return; }
+        supplier.supplierCode = newCode;
+        supplier.name = newName;
+        supplier.province = row.querySelector('.sup-province').value;
+        supplier.detailAddress = row.querySelector('.sup-address').value;
+        supplier.businessSpecialty = row.querySelector('.sup-specialty').value;
+        supplier.firstCooperateDate = row.querySelector('.sup-firstdate').value;
+        supplier.contactPerson = row.querySelector('.sup-contact').value;
+        supplier.contactPhone = row.querySelector('.sup-phone').value;
+        supplier.isTrader = row.querySelector('.sup-trader').value;
+        supplier.qualificationDesc = row.querySelector('.sup-qualification').value;
+        supplier.frequentParts = row.querySelector('.sup-parts').value;
+        supplier.invoiceInfo = row.querySelector('.sup-invoiceinfo').value;
+        persistData();
+        alert("更新成功");
+        renderSupplierLedgerData();
+    }
+    function deleteSupplierInLedger(supplierId) {
+        if(confirm('确定删除该供应商？')) {
+            suppliers = suppliers.filter(s=>s.id !== supplierId);
+            persistData();
+            renderSupplierLedgerData();
+        }
+    }
+    function initSupplierLedger() {
+        renderSupplierLedgerData();
+    }
+
+    // ======================= 收付款管理模块（完整保留） =======================
+    function renderReceiptForm() { let contractOptions = saleContracts.map(c=>`<option value="${c.id}" data-name="${c.projectName}" data-customer="${c.customerName}" data-orderno="${c.orderNo||''}">${c.id}</option>`).join(''); return `<div class="form-grid-2"><div class="form-row"><label>日期 *</label><input type="date" id="receipt_date"></div><div class="form-row"><label>合同编号 *</label><select id="receipt_contractId">${contractOptions||'<option>暂无销售合同</option>'}</select></div><div class="form-row"><label>订单编号</label><input type="text" id="receipt_orderNo" readonly></div><div class="form-row"><label>合同名称 *</label><input type="text" id="receipt_contractName" readonly></div><div class="form-row"><label>客户名称 *</label><input type="text" id="receipt_customerName" readonly></div><div class="form-row"><label>收款方式 *</label><select id="receipt_method"><option>银行转账</option><option>现金</option><option>支票</option><option>承兑汇票</option><option>其他</option></select></div><div class="form-row"><label>收款金额(¥) *</label><input type="number" id="receipt_amount"></div><div class="form-row"><label>经办人 *</label><input type="text" id="receipt_handler"></div><div class="form-row"><label>是否已开票 *</label><select id="receipt_isInvoiced"><option>未开票</option><option>已开票</option><option>部分开票</option></select></div><div class="form-row"><label>开票日期</label><input type="date" id="receipt_invoiceDate"></div><div class="form-row"><label>备注</label><textarea id="receipt_remark" rows="2"></textarea></div></div><div class="btn-right"><button id="addReceiptBtn">✅ 添加收款记录</button></div>`; }
+    function renderPaymentForm() { let contractOptions = purchaseContracts.map(c=>`<option value="${c.id}" data-name="${c.product}" data-supplier="${c.manufacturer}">${c.id}</option>`).join(''); return `<div class="form-grid-2"><div class="form-row"><label>日期 *</label><input type="date" id="payment_date"></div><div class="form-row"><label>合同编号 *</label><select id="payment_contractId">${contractOptions||'<option>暂无采购合同</option>'}</select></div><div class="form-row"><label>合同名称 *</label><input type="text" id="payment_contractName" readonly></div><div class="form-row"><label>供应商 *</label><input type="text" id="payment_supplier" readonly></div><div class="form-row"><label>付款方式 *</label><select id="payment_method"><option>银行转账</option><option>现金</option><option>支票</option><option>承兑汇票</option><option>其他</option></select></div><div class="form-row"><label>付款金额(¥) *</label><input type="number" id="payment_amount"></div><div class="form-row"><label>经办人 *</label><input type="text" id="payment_handler"></div><div class="form-row"><label>是否已开票 *</label><select id="payment_isInvoiced"><option>未开票</option><option>已开票</option><option>部分开票</option></select></div><div class="form-row"><label>开票日期</label><input type="date" id="payment_invoiceDate"></div><div class="form-row"><label>备注</label><textarea id="payment_remark" rows="2"></textarea></div></div><div class="btn-right"><button id="addPaymentBtn">✅ 添加付款记录</button></div>`; }
+    function renderReceiptRecords() { if(receiptRecords.length===0) return '<div class="stat-badge">暂无收款记录</div>'; let html = `<div class="scroll-area"><table class="compact-table"><thead><tr><th>序号</th><th>日期</th><th>合同编号</th><th>订单编号</th><th>合同名称</th><th>客户名称</th><th>收款方式</th><th>收款金额(¥)</th><th>经办人</th><th>是否已开票</th><th>开票日期</th><th>备注</th><th>操作</th></tr></thead><tbody>`; receiptRecords.forEach((r,idx) => { html += `<tr><td style="text-align:center">${idx+1}</td><td>${r.date}</td><td>${r.contractId}</td><td>${r.orderNo||'-'}</td><td>${r.contractName}</td><td>${r.customerName}</td><td>${r.paymentMethod}</td><td style="text-align:right">${r.amount.toLocaleString()}</td><td>${r.handler}</td><td>${r.isInvoiced}</td><td>${r.invoiceDate||'-'}</td><td>${(r.remark||'').substring(0,15)}</td><td><button class="action-icon del-receipt-btn" data-id="${r.id}">删除</button></td></tr>`; }); html += `</tbody></table></div>`; return html; }
+    function renderPaymentRecords() { if(paymentRecords.length===0) return '<div class="stat-badge">暂无付款记录</div>'; let html = `<div class="scroll-area"><table class="compact-table"><thead><tr><th>序号</th><th>日期</th><th>合同编号</th><th>合同名称</th><th>供应商</th><th>付款方式</th><th>付款金额(¥)</th><th>经办人</th><th>是否已开票</th><th>开票日期</th><th>备注</th><th>操作</th></tr></thead><tbody>`; paymentRecords.forEach((p,idx) => { html += `<tr><td style="text-align:center">${idx+1}</td><td>${p.date}</td><td>${p.contractId}</td><td>${p.contractName}</td><td>${p.supplier}</td><td>${p.paymentMethod}</td><td style="text-align:right">${p.amount.toLocaleString()}</td><td>${p.handler}</td><td>${p.isInvoiced}</td><td>${p.invoiceDate||'-'}</td><td>${(p.remark||'').substring(0,15)}</td><td><button class="action-icon del-payment-btn" data-id="${p.id}">删除</button></td></tr>`; }); html += `</tbody></table></div>`; return html; }
+    function renderPaymentReceiptWithTabs() { return `<div class="sub-tab"><button class="sub-tab-btn active" data-payment="receipt">💰 收款记录</button><button class="sub-tab-btn" data-payment="payment">💸 付款记录</button></div><div id="receiptPane" class="payment-pane active-pane"><h4>➕ 新增收款记录</h4>${renderReceiptForm()}<h4>📋 收款记录列表</h4><div id="receiptList">${renderReceiptRecords()}</div></div><div id="paymentPane" class="payment-pane"><h4>➕ 新增付款记录</h4>${renderPaymentForm()}<h4>📋 付款记录列表</h4><div id="paymentList">${renderPaymentRecords()}</div></div>`; }
+    function attachReceiptDeleteEvents() { document.querySelectorAll('.del-receipt-btn').forEach(btn => { btn.onclick = () => { if(confirm('删除该收款记录？')) { receiptRecords = receiptRecords.filter(r => r.id !== btn.dataset.id); persistData(); document.getElementById('receiptList').innerHTML = renderReceiptRecords(); attachReceiptDeleteEvents(); } }; }); }
+    function attachPaymentDeleteEvents() { document.querySelectorAll('.del-payment-btn').forEach(btn => { btn.onclick = () => { if(confirm('删除该付款记录？')) { paymentRecords = paymentRecords.filter(p => p.id !== btn.dataset.id); persistData(); document.getElementById('paymentList').innerHTML = renderPaymentRecords(); attachPaymentDeleteEvents(); } }; }); }
+
+    // ======================= 账务管理模块（修复：应收/应付分开，选项卡切换有效） =======================
+    function renderFinanceManagementWithTabs() {
+        return `<div class="sub-tab">
+            <button class="sub-tab-btn active" data-finance="receivable">💰 应收账款</button>
+            <button class="sub-tab-btn" data-finance="payable">💸 应付账款</button>
+        </div>
+        <div id="receivablePane" class="payment-pane active-pane">${renderReceivableModuleEditable()}</div>
+        <div id="payablePane" class="payment-pane">${renderPayableModuleEditable()}</div>`;
+    }
+    function renderReceivableModuleEditable() { 
+        if (saleContracts.length === 0) return '<div class="stat-badge">暂无销售合同数据</div>'; 
+        let html = `<div class="scroll-area"><table class="compact-table"><thead><tr><th>项目名称</th><th>客户名称</th><th>合同编号</th><th>应收金额(¥)</th><th>已收金额(¥)</th><th>未收金额(¥)</th><th>账期</th><th>逾期天数</th><th>编辑</th><th>删除</th></tr></thead><tbody>`; 
+        let totalReceivable = 0;
+        saleContracts.forEach(c => { 
+            const received = getReceivedAmount(c.id); 
+            const unReceived = c.contractAmount - received; 
+            totalReceivable += unReceived;
+            const overdueDays = calcOverdueDays(c.dueReceiveTime); 
+            html += `<tr data-contract-id="${c.id}"><td>${c.projectName||'-'}</td><td>${c.customerName||'-'}</td><td style="font-family:monospace">${c.id}</td><td style="text-align:right">${c.contractAmount.toLocaleString()}</td><td style="text-align:center"><input type="number" class="edit-received-input" value="${received}" step="0.01" style="width:110px;background:#fff9e6;"></td><td class="${unReceived>0?'overdue-badge':''}" style="text-align:right">${unReceived.toLocaleString()}</td><td style="text-align:center"><input type="date" class="edit-due-date-input" value="${c.dueReceiveTime||''}" style="width:120px;"></td><td class="${overdueDays>0?'overdue-badge':''}" style="text-align:center">${overdueDays>0?overdueDays+'天':'-'}</td><td style="text-align:center"><button class="save-receivable-edit-btn" data-id="${c.id}" style="background:#28a745; padding:4px 12px;">💾 保存</button></td><td style="text-align:center"><button class="danger delete-receivable-btn" data-id="${c.id}" style="background:#dc3545; padding:4px 12px;">🗑️ 删除</button></td></tr>`; 
+        }); 
+        html += `</tbody></table></div><div class="stat-badge">📌 应收账款总额: ¥${totalReceivable.toLocaleString()}</div>`; 
+        return html; 
+    }
+    function saveReceivableEdit(contractId) { const row = document.querySelector(`tr[data-contract-id="${contractId}"]`); if(!row) return; const newReceived = parseFloat(row.querySelector('.edit-received-input').value); const newDueDate = row.querySelector('.edit-due-date-input').value; if(isNaN(newReceived)) { alert('有效金额'); return; } const contract = saleContracts.find(c=>c.id===contractId); if(!contract) return; const diff = newReceived - getReceivedAmount(contractId); if(newDueDate !== contract.dueReceiveTime) contract.dueReceiveTime = newDueDate; if(Math.abs(diff)>0.01) { const now = new Date().toISOString().slice(0,10); receiptRecords.push({ id:`R_EDIT_${Date.now()}`, date:now, contractId, contractName:contract.projectName, customerName:contract.customerName, paymentMethod:"手动调整", amount:diff, handler:"系统调整", isInvoiced:diff>0?"已开票":"冲销", invoiceDate:diff>0?now:"", remark:`手动调整${diff>0?'+':''}${diff.toFixed(2)}元` }); persistData(); alert(`已收金额已更新，变动:${diff>0?'+':''}${diff.toFixed(2)}元`); } else { persistData(); alert("已更新账期"); } refreshCurrentModule('financeMgmt'); }
+    function deleteReceivableContract(contractId) { if(confirm(`确定删除销售合同 ${contractId} 及其所有收付款记录吗？`)) { saleContracts = saleContracts.filter(c => c.id !== contractId); receiptRecords = receiptRecords.filter(r => r.contractId !== contractId); paymentRecords = paymentRecords.filter(p => p.contractId !== contractId); updateSaleSeq(); persistData(); refreshCurrentModule('financeMgmt'); alert('删除成功'); } }
+    function renderPayableModuleEditable() {
+        if(purchaseContracts.length===0) return '<div class="stat-badge">暂无采购合同数据</div>';
+        let html = `<div class="scroll-area"><table class="compact-table"><thead><tr><th>采购产品</th><th>供应商</th><th>合同编号</th><th>应付金额(¥)</th><th>已付金额(¥)</th><th>未付金额(¥)</th><th>账期</th><th>逾期天数</th><th>编辑</th><th>删除</th></tr></thead><tbody>`;
+        let totalUnpaidAll = 0;
+        purchaseContracts.forEach(c => {
+            const paid = getPaidAmount(c.id);
+            const unPaid = c.totalAmount - paid;
+            totalUnpaidAll += unPaid;
+            const overdueDays = calcOverdueDays(c.duePayTime);
+            html += `<tr data-contract-id="${c.id}"><td>${c.product||'-'}</td><td>${c.manufacturer||'-'}</td><td style="font-family:monospace">${c.id}</td><td style="text-align:right">${c.totalAmount.toLocaleString()}</td><td style="text-align:center"><input type="number" class="edit-paid-input" value="${paid}" step="0.01" style="width:110px;background:#fff9e6;"></td><td class="${unPaid>0?'overdue-badge':''}" style="text-align:right">${unPaid.toLocaleString()}</td><td style="text-align:center"><input type="date" class="edit-duepay-input" value="${c.duePayTime||''}" style="width:120px;"></td><td class="${overdueDays>0?'overdue-badge':''}" style="text-align:center">${overdueDays>0?overdueDays+'天':'-'}</td><td style="text-align:center"><button class="save-payable-edit-btn" data-id="${c.id}" style="background:#28a745; padding:4px 12px;">💾 保存</button></td><td style="text-align:center"><button class="danger delete-payable-btn" data-id="${c.id}" style="background:#dc3545; padding:4px 12px;">🗑️ 删除</button></td></tr>`;
+        });
+        html += `</tbody></table></div><div class="stat-badge">📌 应付账款总额: ¥${totalUnpaidAll.toLocaleString()}</div>`;
+        return html;
+    }
+    function savePayableEdit(contractId) { const row = document.querySelector(`tr[data-contract-id="${contractId}"]`); if(!row) return; const newPaid = parseFloat(row.querySelector('.edit-paid-input').value); const newDueDate = row.querySelector('.edit-duepay-input').value; if(isNaN(newPaid)) { alert('有效金额'); return; } const contract = purchaseContracts.find(c=>c.id===contractId); if(!contract) return; const diff = newPaid - getPaidAmount(contractId); if(newDueDate !== contract.duePayTime) contract.duePayTime = newDueDate; if(Math.abs(diff)>0.01) { const now = new Date().toISOString().slice(0,10); paymentRecords.push({ id:`P_EDIT_${Date.now()}`, date:now, contractId, contractName:contract.product, supplier:contract.manufacturer, paymentMethod:"手动调整", amount:diff, handler:"系统调整", isInvoiced:diff>0?"已开票":"冲销", invoiceDate:diff>0?now:"", remark:`手动调整${diff>0?'+':''}${diff.toFixed(2)}元` }); persistData(); alert(`已付金额已更新，变动:${diff>0?'+':''}${diff.toFixed(2)}元`); } else { persistData(); alert("已更新账期"); } refreshCurrentModule('financeMgmt'); }
+    function deletePayableContract(contractId) { if(confirm(`确定删除采购合同 ${contractId} 及其所有收付款记录吗？`)) { purchaseContracts = purchaseContracts.filter(c => c.id !== contractId); paymentRecords = paymentRecords.filter(p => p.contractId !== contractId); receiptRecords = receiptRecords.filter(r => r.contractId !== contractId); updatePurchaseSeq(); persistData(); refreshCurrentModule('financeMgmt'); alert('删除成功'); } }
+
+    // ======================= 台账查询模块（搜索结果包含完整字段） =======================
+    function renderLedgerQueryModule() { 
+        return `<div class="search-box"><input type="text" id="queryKeyword" placeholder="输入关键字搜索合同/流水/供应商"><button id="searchBtn">🔍 搜索</button></div><div id="searchResults" class="scroll-area"><div class="stat-badge">请输入关键字搜索</div></div>`; 
+    }
+    function performSearch(keyword) { 
+        if(!keyword||keyword.trim()===''){ document.getElementById('searchResults').innerHTML='<div class="stat-badge">请输入关键字</div>'; return; } 
+        keyword=keyword.trim().toLowerCase(); 
+        const saleMatches = saleContracts.filter(c=>Object.values(c).some(v=>v&&String(v).toLowerCase().includes(keyword))); 
+        const purchaseMatches = purchaseContracts.filter(c=>Object.values(c).some(v=>v&&String(v).toLowerCase().includes(keyword))); 
+        const receiptMatches = receiptRecords.filter(r=>Object.values(r).some(v=>v&&String(v).toLowerCase().includes(keyword))); 
+        const paymentMatches = paymentRecords.filter(p=>Object.values(p).some(v=>v&&String(v).toLowerCase().includes(keyword)));
+        const supplierMatches = suppliers.filter(s=>Object.values(s).some(v=>v&&String(v).toLowerCase().includes(keyword)));
+        let html=''; 
+        if(saleMatches.length) html+=`<div class="result-header">📋 销售合同 (${saleMatches.length})</div><table class="compact-table"><thead><tr><th>合同编号</th><th>项目名称</th><th>客户名称</th><th>合同金额(¥)</th><th>应回款时间</th><th>合同类型</th><th>订单编号</th><th>规格型号</th><th>对应设计师</th><th>内部项目编号</th></tr></thead><tbody>${saleMatches.map(c=>`<tr><td>${c.id}</td><td>${c.projectName||'-'}</td><td>${c.customerName||'-'}</td><td style="text-align:right">${c.contractAmount.toLocaleString()}</td><td>${c.dueReceiveTime||'-'}</td><td>${c.contractType||'-'}</td><td>${c.orderNo||'-'}</td><td>${c.specModel||'-'}</td><td>${c.design||'-'}</td><td>${c.internalCode||'-'}</td></tr>`).join('')}</tbody></table></div>`; 
+        if(purchaseMatches.length) html+=`<div class="result-header">📦 采购合同 (${purchaseMatches.length})</div><table class="compact-table"><thead><tr><th>合同号</th><th>采购产品</th><th>供应商</th><th>总价(¥)</th><th>应付账期</th><th>联系人</th><th>电话</th><th>型号</th><th>数量</th><th>单价</th><th>周期</th><th>签订日期</th><th>是否到期</th><th>内部项目编号</th><th>项目名称</th><th>产品是否合格</th><th>是否付款</th><th>是否开票</th><th>是否入库</th></tr></thead><tbody>${purchaseMatches.map(c=>`<tr><td>${c.contractNo||c.id}</td><td>${c.product||'-'}</td><td>${c.manufacturer||'-'}</td><td style="text-align:right">${c.totalAmount.toLocaleString()}</td><td>${c.duePayTime||'-'}</td><td>${c.contact||'-'}</td><td>${c.phone||'-'}</td><td>${c.model||'-'}</td><td>${c.quantity||'-'}</td><td>${c.unitPrice||'-'}</td><td>${c.cycle||'-'}</td><td>${c.signDate||'-'}</td><td>${c.isExpired||'-'}</td><td>${c.internalProjectCode||'-'}</td><td>${c.projectName||'-'}</td><td>${c.isQualified||'-'}</td><td>${c.isPaid||'-'}</td><td>${c.isInvoiced||'-'}</td><td>${c.isInStock||'-'}</td></tr>`).join('')}</tbody></table></div>`; 
+        if(receiptMatches.length) html+=`<div class="result-header">💰 收款记录 (${receiptMatches.length})</div><table class="compact-table"><thead><tr><th>日期</th><th>合同编号</th><th>金额(¥)</th><th>订单编号</th><th>合同名称</th><th>客户名称</th><th>收款方式</th><th>经办人</th><th>是否已开票</th><th>开票日期</th><th>备注</th></tr></thead><tbody>${receiptMatches.map(r=>`<tr><td>${r.date}</td><td>${r.contractId}</td><td style="text-align:right">${r.amount.toLocaleString()}</td><td>${r.orderNo||'-'}</td><td>${r.contractName||'-'}</td><td>${r.customerName||'-'}</td><td>${r.paymentMethod||'-'}</td><td>${r.handler||'-'}</td><td>${r.isInvoiced||'-'}</td><td>${r.invoiceDate||'-'}</td><td>${(r.remark||'').substring(0,20)}</td></tr>`).join('')}</tbody></table></div>`; 
+        if(paymentMatches.length) html+=`<div class="result-header">💸 付款记录 (${paymentMatches.length})</div><table class="compact-table"><thead><tr><th>日期</th><th>合同编号</th><th>金额(¥)</th><th>合同名称</th><th>供应商</th><th>付款方式</th><th>经办人</th><th>是否已开票</th><th>开票日期</th><th>备注</th></tr></thead><tbody>${paymentMatches.map(p=>`<tr><td>${p.date}</td><td>${p.contractId}</td><td style="text-align:right">${p.amount.toLocaleString()}</td><td>${p.contractName||'-'}</td><td>${p.supplier||'-'}</td><td>${p.paymentMethod||'-'}</td><td>${p.handler||'-'}</td><td>${p.isInvoiced||'-'}</td><td>${p.invoiceDate||'-'}</td><td>${(p.remark||'').substring(0,20)}</td></tr>`).join('')}</tbody></table></div>`;
+        if(supplierMatches.length) html+=`<div class="result-header">🏢 供应商信息 (${supplierMatches.length})</div><table class="compact-table"><thead><tr><th>代码</th><th>名称</th><th>联系人</th><th>电话</th><th>省份</th><th>详细地址</th><th>业务特长</th><th>首次合作时间</th><th>是否贸易商</th><th>资质说明</th><th>常购件号</th><th>开票信息</th></tr></thead><tbody>${supplierMatches.map(s=>`<tr><td>${s.supplierCode}</td><td>${s.name}</td><td>${s.contactPerson||'-'}</td><td>${s.contactPhone||'-'}</td><td>${s.province||'-'}</td><td>${s.detailAddress||'-'}</td><td>${s.businessSpecialty||'-'}</td><td>${s.firstCooperateDate||'-'}</td><td>${s.isTrader||'-'}</td><td>${s.qualificationDesc||'-'}</td><td>${s.frequentParts||'-'}</td><td>${(s.invoiceInfo||'').substring(0,30)}</td></tr>`).join('')}</tbody></table></div>`;
+        if(!html) html='<div class="stat-badge">未找到匹配记录</div>'; 
+        document.getElementById('searchResults').innerHTML=html; 
+    }
+
+    // ======================= 分析数据模块 =======================
+    function renderAnalysisModule() { const saleTotalAmount = saleContracts.reduce((s,c)=>s+c.contractAmount,0); const saleTotalReceived = saleContracts.reduce((s,c)=>s+getReceivedAmount(c.id),0); const saleTotalUnpaid = saleTotalAmount - saleTotalReceived; const purchaseTotalAmount = purchaseContracts.reduce((s,c)=>s+c.totalAmount,0); const purchaseTotalPaid = purchaseContracts.reduce((s,c)=>s+getPaidAmount(c.id),0); const purchaseTotalUnpaid = purchaseTotalAmount - purchaseTotalPaid; const overdueSalesAmount = saleContracts.filter(c=>calcOverdueDays(c.dueReceiveTime)>0).reduce((s,c)=>s+(c.contractAmount-getReceivedAmount(c.id)),0); const overduePurchasesAmount = purchaseContracts.filter(c=>calcOverdueDays(c.duePayTime)>0).reduce((s,c)=>s+(c.totalAmount-getPaidAmount(c.id)),0); return `<div class="section-title">📈 销售合同数据流</div><div class="stats-grid"><div class="stat-card"><div class="label">合同总数</div><div class="value">${saleContracts.length}</div></div><div class="stat-card"><div class="label">合同总金额</div><div class="value">¥${saleTotalAmount.toLocaleString()}</div></div><div class="stat-card"><div class="label">已收金额</div><div class="value">¥${saleTotalReceived.toLocaleString()}</div><div class="sub">进度 ${saleTotalAmount?((saleTotalReceived/saleTotalAmount)*100).toFixed(1):0}%</div></div><div class="stat-card"><div class="label">未收金额</div><div class="value">¥${saleTotalUnpaid.toLocaleString()}</div><div class="sub">逾期 ¥${overdueSalesAmount.toLocaleString()}</div></div></div><div class="section-title">📦 采购合同数据流</div><div class="stats-grid"><div class="stat-card"><div class="label">合同总数</div><div class="value">${purchaseContracts.length}</div></div><div class="stat-card"><div class="label">合同总金额</div><div class="value">¥${purchaseTotalAmount.toLocaleString()}</div></div><div class="stat-card"><div class="label">已付金额</div><div class="value">¥${purchaseTotalPaid.toLocaleString()}</div><div class="sub">进度 ${purchaseTotalAmount?((purchaseTotalPaid/purchaseTotalAmount)*100).toFixed(1):0}%</div></div><div class="stat-card"><div class="label">未付金额</div><div class="value">¥${purchaseTotalUnpaid.toLocaleString()}</div><div class="sub">逾期 ¥${overduePurchasesAmount.toLocaleString()}</div></div></div>`; }
+
+    // ======================= 导入导出模块 =======================
+    function renderDataExportImportModule() {
+        const today = new Date();
+        const defaultEnd = today.toISOString().slice(0,10);
+        const defaultStart = new Date(today.setDate(today.getDate()-30)).toISOString().slice(0,10);
+        return `<div class="export-panel"><div class="date-range"><label>开始日期</label><input type="date" id="exportStartDate" value="${defaultStart}"><label>结束日期</label><input type="date" id="exportEndDate" value="${defaultEnd}"></div><div class="export-options"><label><input type="checkbox" id="exportSale" checked> 销售合同台账</label><label><input type="checkbox" id="exportPurchase" checked> 采购合同台账</label><label><input type="checkbox" id="exportReceipt" checked> 收款记录</label><label><input type="checkbox" id="exportPayment" checked> 付款记录</label><label><input type="checkbox" id="exportSupplier" checked> 供应商管理</label></div><div class="btn-right"><button id="exportBtn">⬇️ 导出选中数据</button></div><div class="import-section"><h4>📂 数据导入（请选择导入类型）</h4><div class="export-options" style="margin-top: 8px;"><label><input type="radio" name="importType" value="sale" checked> 销售合同</label><label><input type="radio" name="importType" value="purchase"> 采购合同</label><label><input type="radio" name="importType" value="supplier"> 供应商</label></div><div class="import-buttons" style="margin-top: 12px;"><input type="file" id="importFileInput" accept=".xlsx,.xls" style="display:none;"><button id="selectFileBtn">📁 选择Excel文件</button><span id="fileNameDisplay" class="file-info">未选择文件</span><button id="importBtn" style="margin-left: 12px;">📥 开始导入</button></div><div class="stat-badge" style="margin-top: 12px;">💡 导入说明：请根据选择的类型准备对应的Excel文件，列名需与系统字段匹配（支持中英文同义词，如“供应商代码/代码/supplierCode”）。重复的合同编号/供应商代码将自动跳过。Excel中多余字段自动忽略，缺失字段留空。</div><div class="stat-badge" style="margin-top: 8px;">📌 销售合同字段：类型、项目名称、订单编号、规格型号、对应设计师、内部项目编号、客户名称、项目开展日期、订单节点、报价单金额、合同金额、合同编号、交付时间、开票情况、开票时间、开票金额、应回款时间、实际回款时间、回款金额、备注</div><div class="stat-badge">📌 采购合同字段：厂家、联系人、电话、采购产品、型号、数量、单价、总价、周期、合同号、合同签订日期、是否到期、对应内部项目编号、项目名称、产品是否合格、是否付款、是否开票、是否入库、备注</div><div class="stat-badge">📌 供应商字段：供应商代码（纳税人识别号）、供应商名称、所在省份、详细地址、业务特长、首次合作时间、联系人、联系电话、是否贸易商、资质和有效期说明、常购件号与名称、发票开票信息</div></div></div>`;
+    }
+    function exportDataToExcel() {
+        const startDateStr = document.getElementById('exportStartDate').value, endDateStr = document.getElementById('exportEndDate').value;
+        if(!startDateStr||!endDateStr){ alert('请选择日期'); return; }
+        const exportSale = document.getElementById('exportSale')?.checked, exportPurchase = document.getElementById('exportPurchase')?.checked, exportReceipt = document.getElementById('exportReceipt')?.checked, exportPayment = document.getElementById('exportPayment')?.checked, exportSupplier = document.getElementById('exportSupplier')?.checked;
+        const startDate = new Date(startDateStr), endDate = new Date(endDateStr); endDate.setHours(23,59,59,999);
+        const isInRange = d => d ? (new Date(d)>=startDate && new Date(d)<=endDate) : false;
+        const filteredSale = exportSale ? saleContracts.filter(c=>isInRange(c.startDate)) : [];
+        const filteredPurchase = exportPurchase ? purchaseContracts.filter(c=>isInRange(c.signDate)) : [];
+        const filteredReceipt = exportReceipt ? receiptRecords.filter(r=>isInRange(r.date)) : [];
+        const filteredPayment = exportPayment ? paymentRecords.filter(p=>isInRange(p.date)) : [];
+        const workbook = XLSX.utils.book_new();
+        if(exportSale){
+            const saleData = [['类型','项目名称','订单编号','规格型号','对应设计师','内部项目编号','客户名称','项目开展日期','订单节点','报价单金额','合同金额','合同编号','交付时间','开票情况','开票时间','开票金额','应回款时间','实际回款时间','回款金额','备注','已收金额','未收金额']];
+            filteredSale.forEach(c=>{ const r=getReceivedAmount(c.id), u=c.contractAmount-r; saleData.push([c.contractType||'',c.projectName||'',c.orderNo||'',c.specModel||'',c.design||'',c.internalCode||'',c.customerName||'',c.startDate||'',c.orderNode||'',c.quoteAmount||'',c.contractAmount||'',c.contractNo||'',c.deliveryTime||'',c.invoiceStatus||'',c.invoiceTime||'',c.invoiceAmount||'',c.dueReceiveTime||'',c.actualReceiveTime||'',c.receiveAmount||'',c.remark||'',r,u]); });
+            if(!filteredSale.length) saleData.push(['无数据']);
+            XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(saleData), '销售合同');
+        }
+        if(exportPurchase){
+            const purData = [['厂家','联系人','电话','采购产品','型号','数量','单价','总价','周期','合同号','合同签订日期','是否到期','对应内部项目编号','项目名称','产品是否合格','是否付款','是否开票','是否入库','备注','已付金额','未付金额']];
+            filteredPurchase.forEach(c=>{ const p=getPaidAmount(c.id), u=c.totalAmount-p; purData.push([c.manufacturer||'',c.contact||'',c.phone||'',c.product||'',c.model||'',c.quantity||'',c.unitPrice||'',c.totalAmount||'',c.cycle||'',c.contractNo||'',c.signDate||'',c.isExpired||'',c.internalProjectCode||'',c.projectName||'',c.isQualified||'',c.isPaid||'',c.isInvoiced||'',c.isInStock||'',c.remark||'',p,u]); });
+            if(!filteredPurchase.length) purData.push(['无数据']);
+            XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(purData), '采购合同');
+        }
+        if(exportReceipt){
+            const recData = [['日期','合同编号','订单编号','合同名称','客户名称','收款方式','金额','经办人','是否已开票','开票日期','备注']];
+            filteredReceipt.forEach(r=>recData.push([r.date, r.contractId, r.orderNo||'', r.contractName, r.customerName, r.paymentMethod, r.amount, r.handler, r.isInvoiced, r.invoiceDate||'', r.remark||'']));
+            if(!filteredReceipt.length) recData.push(['无数据']);
+            XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(recData), '收款记录');
+        }
+        if(exportPayment){
+            const payData = [['日期','合同编号','合同名称','供应商','付款方式','金额','经办人','是否已开票','开票日期','备注']];
+            filteredPayment.forEach(p=>payData.push([p.date, p.contractId, p.contractName, p.supplier, p.paymentMethod, p.amount, p.handler, p.isInvoiced, p.invoiceDate||'', p.remark||'']));
+            if(!filteredPayment.length) payData.push(['无数据']);
+            XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(payData), '付款记录');
+        }
+        if(exportSupplier){
+            const supData = [['序号','供应商代码（纳税人识别号）','供应商名称','所在省份','详细地址','业务特长','首次合作时间','联系人','联系电话','是否贸易商','资质和有效期说明','常购件号与名称','发票开票信息']];
+            suppliers.forEach((s,idx)=>supData.push([idx+1, s.supplierCode, s.name, s.province, s.detailAddress, s.businessSpecialty, s.firstCooperateDate, s.contactPerson, s.contactPhone, s.isTrader, s.qualificationDesc, s.frequentParts, s.invoiceInfo||'']));
+            if(!suppliers.length) supData.push(['无供应商数据']);
+            XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(supData), '供应商管理');
+        }
+        XLSX.writeFile(workbook, `合同数据_${startDateStr}_至_${endDateStr}.xlsx`);
+        alert('导出成功');
+    }
+    function importExcelData(file) {
+        const importType = document.querySelector('input[name="importType"]:checked')?.value;
+        if(!importType){ alert('请选择要导入的数据类型'); return; }
+        const reader = new FileReader();
+        reader.onload = function(e){
+            const data = new Uint8Array(e.target.result);
+            const workbook = XLSX.read(data, {type:'array'});
+            const sheetName = workbook.SheetNames[0];
+            const ws = workbook.Sheets[sheetName];
+            const rows = XLSX.utils.sheet_to_json(ws, {defval:''});
+            if(!rows.length){ alert('Excel文件中无数据'); return; }
+            let imported = 0, skipped = 0;
+            if(importType === 'sale'){
+                for(let row of rows){
+                    let contractNo = row['合同编号'] || row['contractNo'] || generateId('SALE_IMPORT');
+                    if(saleContracts.some(c=>c.id===contractNo)){ skipped++; continue; }
+                    let newContract = { id:contractNo, seq:saleContracts.length+1, contractNo:contractNo, projectName:row['项目名称']||'', customerName:row['客户名称']||'', contractAmount:parseFloat(row['合同金额']||0) || 0, contractType:row['类型']||'', orderNo:row['订单编号']||'', specModel:row['规格型号']||'', design:row['对应设计师']||'', internalCode:row['内部项目编号']||'', startDate:row['项目开展日期']||'', orderNode:row['订单节点']||'', quoteAmount:parseFloat(row['报价单金额']||0), deliveryTime:row['交付时间']||'', invoiceStatus:row['开票情况']||'', invoiceTime:row['开票时间']||'', invoiceAmount:parseFloat(row['开票金额']||0), dueReceiveTime:row['应回款时间']||'', actualReceiveTime:row['实际回款时间']||'', receiveAmount:parseFloat(row['回款金额']||0), remark:row['备注']||'' };
+                    saleContracts.push(newContract); imported++;
+                }
+                updateSaleSeq();
+            } else if(importType === 'purchase'){
+                for(let row of rows){
+                    let contractNo = row['合同号'] || row['contractNo'] || generateId('PUR_IMPORT');
+                    if(purchaseContracts.some(c=>c.id===contractNo)){ skipped++; continue; }
+                    let newContract = { id:contractNo, seq:purchaseContracts.length+1, contractNo:contractNo, manufacturer:row['厂家']||'', contact:row['联系人']||'', phone:row['电话']||'', product:row['采购产品']||'', model:row['型号']||'', quantity:parseFloat(row['数量']||0), unitPrice:parseFloat(row['单价']||0), totalAmount:parseFloat(row['总价']||0), cycle:row['周期']||'', signDate:row['合同签订日期']||'', isExpired:row['是否到期']||'', internalProjectCode:row['对应内部项目编号']||'', projectName:row['项目名称']||'', isQualified:row['产品是否合格']||'', isPaid:row['是否付款']||'', isInvoiced:row['是否开票']||'', isInStock:row['是否入库']||'', remark:row['备注']||'', duePayTime:'' };
+                    purchaseContracts.push(newContract); imported++;
+                }
+                updatePurchaseSeq();
+            } else if(importType === 'supplier'){
+                for(let row of rows){
+                    let code = row['供应商代码（纳税人识别号）'] || row['供应商代码'] || row['supplierCode'] || '';
+                    let name = row['供应商名称'] || row['name'] || '';
+                    if(!code||!name){ skipped++; continue; }
+                    if(suppliers.some(s=>s.supplierCode===code)){ skipped++; continue; }
+                    let newSupplier = { id:`SUP_${Date.now()}_${Math.random().toString(36).substr(2,6)}`, supplierCode:code, name:name, province:row['所在省份']||'', detailAddress:row['详细地址']||'', businessSpecialty:row['业务特长']||'', firstCooperateDate:row['首次合作时间']||'', contactPerson:row['联系人']||'', contactPhone:row['联系电话']||'', isTrader:(row['是否贸易商']==='是'?'是':'否'), qualificationDesc:row['资质和有效期说明']||'', frequentParts:row['常购件号与名称']||'', invoiceInfo:row['发票开票信息']||row['开票信息']||'' };
+                    suppliers.push(newSupplier); imported++;
+                }
+            }
+            persistData();
+            alert(`导入完成！\n类型：${importType==='sale'?'销售合同':importType==='purchase'?'采购合同':'供应商'}\n新增 ${imported} 条，跳过 ${skipped} 条`);
+            if(currentActiveModule === 'supplierLedger' && importType === 'supplier') renderSupplierLedgerData();
+            else if(currentActiveModule === 'contractLedger' && importType !== 'supplier') {
+                if(importType === 'sale') { if(document.querySelector('.sub-tab-btn.active')?.getAttribute('data-ledger') === 'sale') document.getElementById('saleLedgerPane').innerHTML = renderSaleLedger(); attachLedgerDeleteEvents(); }
+                else if(importType === 'purchase') { if(document.querySelector('.sub-tab-btn.active')?.getAttribute('data-ledger') === 'purchase') document.getElementById('purchaseLedgerPane').innerHTML = renderPurchaseLedger(); attachLedgerDeleteEvents(); }
+            }
+            refreshCurrentModule('dataExport');
+        };
+        reader.readAsArrayBuffer(file);
+    }
+
+    // ======================= 模块事件绑定 =======================
+    function attachModuleEvents(moduleKey) {
+        if(moduleKey === 'contractEntry') {
+            const saleBtn = document.querySelector('.tab-btn[data-tab="sale"]'), purchaseBtn = document.querySelector('.tab-btn[data-tab="purchase"]');
+            if(saleBtn && purchaseBtn) { 
+                saleBtn.onclick = () => { saleBtn.classList.add('active'); purchaseBtn.classList.remove('active'); document.getElementById('saleTab').classList.add('active-pane'); document.getElementById('purchaseTab').classList.remove('active-pane'); }; 
+                purchaseBtn.onclick = () => { purchaseBtn.classList.add('active'); saleBtn.classList.remove('active'); document.getElementById('purchaseTab').classList.add('active-pane'); document.getElementById('saleTab').classList.remove('active-pane'); }; 
+            }
+            document.getElementById('saveSaleContractBtn')?.addEventListener('click', () => { let contractNo = document.getElementById('sale_contractNo').value.trim() || generateId('SALE'); if(saleContracts.some(c=>c.id===contractNo)){ alert("合同编号已存在"); return; } let projectName = document.getElementById('sale_projectName').value.trim(), customerName = document.getElementById('sale_customerName').value.trim(), contractAmount = parseFloat(document.getElementById('sale_contractAmount').value); if(!projectName||!customerName||isNaN(contractAmount)||contractAmount<=0){ alert("请填写项目名称、客户名称和有效合同金额"); return; } let newContract = { id:contractNo, seq:saleContracts.length+1, contractType:document.getElementById('sale_contractType').value, projectName, orderNo:document.getElementById('sale_orderNo').value, specModel:document.getElementById('sale_specModel').value, design:document.getElementById('sale_design').value, internalCode:document.getElementById('sale_internalCode').value, customerName, startDate:document.getElementById('sale_startDate').value, orderNode:document.getElementById('sale_orderNode').value, quoteAmount:parseFloat(document.getElementById('sale_quoteAmount').value)||0, contractAmount, contractNo, deliveryTime:document.getElementById('sale_deliveryTime').value, invoiceStatus:document.getElementById('sale_invoiceStatus').value, invoiceTime:document.getElementById('sale_invoiceTime').value, invoiceAmount:parseFloat(document.getElementById('sale_invoiceAmount').value)||0, dueReceiveTime:document.getElementById('sale_dueReceiveTime').value, actualReceiveTime:document.getElementById('sale_actualReceiveTime').value, receiveAmount:parseFloat(document.getElementById('sale_receiveAmount').value)||0, remark:document.getElementById('sale_remark').value }; let files = document.getElementById('sale_attachment').files; saveAttachments(contractNo, files, () => { saleContracts.push(newContract); updateSaleSeq(); persistData(); alert("销售合同保存成功"); refreshCurrentModule('contractEntry'); }); });
+            document.getElementById('savePurchaseContractBtn')?.addEventListener('click', () => { let contractNo = document.getElementById('pur_contractNo').value.trim() || generateId('PUR'); if(purchaseContracts.some(c=>c.id===contractNo)){ alert("合同号已存在"); return; } let manufacturer = document.getElementById('pur_manufacturer').value.trim(), product = document.getElementById('pur_product').value.trim(), totalAmount = parseFloat(document.getElementById('pur_totalAmount').value); if(!manufacturer||!product||isNaN(totalAmount)||totalAmount<=0){ alert("请填写厂家、采购产品和有效总价"); return; } let newContract = { id:contractNo, seq:purchaseContracts.length+1, contractNo, manufacturer, contact:document.getElementById('pur_contact').value, phone:document.getElementById('pur_phone').value, product, model:document.getElementById('pur_model').value, quantity:parseFloat(document.getElementById('pur_quantity').value)||0, unitPrice:parseFloat(document.getElementById('pur_unitPrice').value)||0, totalAmount, cycle:document.getElementById('pur_cycle').value, signDate:document.getElementById('pur_signDate').value, isExpired:document.getElementById('pur_isExpired').value, internalProjectCode:document.getElementById('pur_internalProjectCode').value, projectName:document.getElementById('pur_projectName').value, isQualified:document.getElementById('pur_isQualified').value, isPaid:document.getElementById('pur_isPaid').value, isInvoiced:document.getElementById('pur_isInvoiced').value, isInStock:document.getElementById('pur_isInStock').value, remark:document.getElementById('pur_remark').value, duePayTime:'' }; let files = document.getElementById('pur_attachment').files; saveAttachments(contractNo, files, () => { purchaseContracts.push(newContract); updatePurchaseSeq(); persistData(); alert("采购合同保存成功"); refreshCurrentModule('contractEntry'); }); });
+        }
+        else if(moduleKey === 'contractLedger') {
+            const saleLedgerBtn = document.querySelector('.sub-tab-btn[data-ledger="sale"]');
+            const purchaseLedgerBtn = document.querySelector('.sub-tab-btn[data-ledger="purchase"]');
+            if(saleLedgerBtn && purchaseLedgerBtn) {
+                saleLedgerBtn.onclick = () => { saleLedgerBtn.classList.add('active'); purchaseLedgerBtn.classList.remove('active'); document.getElementById('saleLedgerPane').classList.add('active-pane'); document.getElementById('purchaseLedgerPane').classList.remove('active-pane'); document.getElementById('saleLedgerPane').innerHTML = renderSaleLedger(); attachLedgerDeleteEvents(); };
+                purchaseLedgerBtn.onclick = () => { purchaseLedgerBtn.classList.add('active'); saleLedgerBtn.classList.remove('active'); document.getElementById('purchaseLedgerPane').classList.add('active-pane'); document.getElementById('saleLedgerPane').classList.remove('active-pane'); document.getElementById('purchaseLedgerPane').innerHTML = renderPurchaseLedger(); attachLedgerDeleteEvents(); };
+            }
+            attachLedgerDeleteEvents();
+        }
+        else if(moduleKey === 'supplierEntry') { 
+            document.getElementById('submitSupplierEntry')?.addEventListener('click', addSupplierFromEntry); 
+        }
+        else if(moduleKey === 'supplierLedger') { 
+            initSupplierLedger(); 
+        }
+        else if(moduleKey === 'paymentReceipt') {
+            const receiptBtn = document.querySelector('.sub-tab-btn[data-payment="receipt"]');
+            const paymentBtn = document.querySelector('.sub-tab-btn[data-payment="payment"]');
+            if(receiptBtn && paymentBtn) {
+                receiptBtn.onclick = () => { receiptBtn.classList.add('active'); paymentBtn.classList.remove('active'); document.getElementById('receiptPane').classList.add('active-pane'); document.getElementById('paymentPane').classList.remove('active-pane'); };
+                paymentBtn.onclick = () => { paymentBtn.classList.add('active'); receiptBtn.classList.remove('active'); document.getElementById('paymentPane').classList.add('active-pane'); document.getElementById('receiptPane').classList.remove('active-pane'); };
+            }
+            const receiptSelect = document.getElementById('receipt_contractId');
+            if(receiptSelect) { receiptSelect.onchange = () => { const opt = receiptSelect.options[receiptSelect.selectedIndex]; document.getElementById('receipt_contractName').value = opt.dataset.name||''; document.getElementById('receipt_customerName').value = opt.dataset.customer||''; document.getElementById('receipt_orderNo').value = opt.dataset.orderno||''; }; receiptSelect.dispatchEvent(new Event('change')); }
+            document.getElementById('addReceiptBtn')?.addEventListener('click', () => { const date = document.getElementById('receipt_date').value, contractId = document.getElementById('receipt_contractId').value, contractName = document.getElementById('receipt_contractName').value, customerName = document.getElementById('receipt_customerName').value, orderNo = document.getElementById('receipt_orderNo').value, paymentMethod = document.getElementById('receipt_method').value, amount = parseFloat(document.getElementById('receipt_amount').value), handler = document.getElementById('receipt_handler').value, isInvoiced = document.getElementById('receipt_isInvoiced').value, invoiceDate = document.getElementById('receipt_invoiceDate').value, remark = document.getElementById('receipt_remark').value; if(!date||!contractId||!contractName||!customerName||!paymentMethod||!amount||!handler){ alert("请填写所有必填项"); return; } receiptRecords.push({ id:`R${Date.now()}`, date, contractId, contractName, customerName, orderNo, paymentMethod, amount, handler, isInvoiced, invoiceDate, remark }); persistData(); document.getElementById('receiptList').innerHTML = renderReceiptRecords(); attachReceiptDeleteEvents(); document.getElementById('receipt_date').value=''; document.getElementById('receipt_amount').value=''; document.getElementById('receipt_handler').value=''; document.getElementById('receipt_remark').value=''; document.getElementById('receipt_invoiceDate').value=''; alert("收款记录添加成功"); });
+            const paymentSelect = document.getElementById('payment_contractId');
+            if(paymentSelect) { paymentSelect.onchange = () => { const opt = paymentSelect.options[paymentSelect.selectedIndex]; document.getElementById('payment_contractName').value = opt.dataset.name||''; document.getElementById('payment_supplier').value = opt.dataset.supplier||''; }; paymentSelect.dispatchEvent(new Event('change')); }
+            document.getElementById('addPaymentBtn')?.addEventListener('click', () => { const date = document.getElementById('payment_date').value, contractId = document.getElementById('payment_contractId').value, contractName = document.getElementById('payment_contractName').value, supplier = document.getElementById('payment_supplier').value, paymentMethod = document.getElementById('payment_method').value, amount = parseFloat(document.getElementById('payment_amount').value), handler = document.getElementById('payment_handler').value, isInvoiced = document.getElementById('payment_isInvoiced').value, invoiceDate = document.getElementById('payment_invoiceDate').value, remark = document.getElementById('payment_remark').value; if(!date||!contractId||!contractName||!supplier||!paymentMethod||!amount||!handler){ alert("请填写所有必填项"); return; } paymentRecords.push({ id:`P${Date.now()}`, date, contractId, contractName, supplier, paymentMethod, amount, handler, isInvoiced, invoiceDate, remark }); persistData(); document.getElementById('paymentList').innerHTML = renderPaymentRecords(); attachPaymentDeleteEvents(); document.getElementById('payment_date').value=''; document.getElementById('payment_amount').value=''; document.getElementById('payment_handler').value=''; document.getElementById('payment_remark').value=''; document.getElementById('payment_invoiceDate').value=''; alert("付款记录添加成功"); });
+            attachReceiptDeleteEvents(); attachPaymentDeleteEvents();
+        }
+        else if(moduleKey === 'financeMgmt') {
+            const receivableTab = document.querySelector('.sub-tab-btn[data-finance="receivable"]');
+            const payableTab = document.querySelector('.sub-tab-btn[data-finance="payable"]');
+            if(receivableTab && payableTab) {
+                receivableTab.onclick = () => { receivableTab.classList.add('active'); payableTab.classList.remove('active'); document.getElementById('receivablePane').classList.add('active-pane'); document.getElementById('payablePane').classList.remove('active-pane'); };
+                payableTab.onclick = () => { payableTab.classList.add('active'); receivableTab.classList.remove('active'); document.getElementById('payablePane').classList.add('active-pane'); document.getElementById('receivablePane').classList.remove('active-pane'); };
+            }
+            document.querySelectorAll('.save-receivable-edit-btn').forEach(btn => btn.onclick = () => saveReceivableEdit(btn.dataset.id));
+            document.querySelectorAll('.delete-receivable-btn').forEach(btn => btn.onclick = () => deleteReceivableContract(btn.dataset.id));
+            document.querySelectorAll('.save-payable-edit-btn').forEach(btn => btn.onclick = () => savePayableEdit(btn.dataset.id));
+            document.querySelectorAll('.delete-payable-btn').forEach(btn => btn.onclick = () => deletePayableContract(btn.dataset.id));
+        }
+        else if(moduleKey === 'ledgerQuery') { 
+            const searchBtn = document.getElementById('searchBtn'), keywordInput = document.getElementById('queryKeyword'); 
+            if(searchBtn && keywordInput) { const doSearch = () => performSearch(keywordInput.value); searchBtn.onclick = doSearch; keywordInput.onkeypress = e => { if(e.key === 'Enter') doSearch(); }; } 
+        }
+        else if(moduleKey === 'dataExport') { 
+            document.getElementById('exportBtn')?.addEventListener('click', () => exportDataToExcel());
+            const fileInput = document.getElementById('importFileInput'), selectBtn = document.getElementById('selectFileBtn'), importBtn = document.getElementById('importBtn');
+            if(selectBtn && fileInput) selectBtn.onclick = () => fileInput.click();
+            if(importBtn) importBtn.onclick = () => { if(fileInput.files[0]) importExcelData(fileInput.files[0]); else alert('请选择文件'); };
+            if(fileInput) fileInput.onchange = (e) => { const span = document.getElementById('fileNameDisplay'); if(span) span.innerText = e.target.files[0]?.name || '未选择文件'; };
+        }
+    }
+
+    function refreshCurrentModule(moduleKey) { if(currentActiveModule===moduleKey && document.getElementById('moduleModal').classList.contains('active')) openModuleModal(moduleKey, ''); else renderMainGrid(); }
+    function closeModal() { document.getElementById('moduleModal').classList.remove('active'); currentActiveModule=null; renderMainGrid(); }
+    document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+    document.getElementById('modalCloseFooter').addEventListener('click', closeModal);
+    document.getElementById('moduleModal').addEventListener('click', e=>{ if(e.target===document.getElementById('moduleModal')) closeModal(); });
+
+    loadDataFromStorage();
+    renderMainGrid();
+</script>
+</body>
+</html>
